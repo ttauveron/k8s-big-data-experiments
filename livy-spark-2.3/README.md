@@ -53,8 +53,22 @@ bin/spark-submit --master k8s://http://127.0.0.1:8443 \
          --class org.apache.spark.examples.SparkPi \
          --conf spark.executor.instances=5 \
          --conf spark.kubernetes.container.image=gnut3ll4/spark:v1.0.2 \
+         --conf spark.kubernetes.driver.label.app=spark-k8s-experiment \
+         --conf spark.kubernetes.executor.label.app=spark-k8s-experiment \
          local:///opt/spark/examples/target/original-spark-examples_2.11-2.3.0.jar
 ```
+
+Spark 2.3 supports the `spark.kubernetes.driver.label.<name>` and `spark.kubernetes.executor.label.<name>` properties, which add your own labels to the driver and executor pods created through the Kubernetes scheduler. Tagging both with a common label makes cleanup easy: you can list and delete all the pods created by your submissions with a single command:
+
+```shell
+# List the pods created by your Spark submissions
+kubectl get pods -l app=spark-k8s-experiment
+
+# Clean them up afterwards
+kubectl delete pods -l app=spark-k8s-experiment
+```
+
+When submitting through the Livy REST API instead of spark-submit, pass the same two properties in the `conf` map of the batch request, as Livy forwards `conf` entries to Spark (see the [Livy REST API batch request options](https://livy.apache.org/docs/latest/rest-api.html)).
 
 The livy-deployment (running on Kubernetes) uses a sidecar container in its pod in order to provide a kubectl proxy. Actually, Spark will be using Kubernetes API to create Spark driver and executors pods.
 
